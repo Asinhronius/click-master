@@ -1,0 +1,9 @@
+node_modules/
+*.log
+netlify_drop.zip
+click_master_yandex.zip
+_netlify/
+_cat_candidates/
+_monet_variants/
+_old_screenshots/
+_source_images/

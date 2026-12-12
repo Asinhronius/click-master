@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Клик Мастер: Золотой Сундук</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Yandex Games SDK v2 -->
+  <script src="https://yandex.ru/games/sdk/v2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap');
+
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #2e1065 0%, #0f051d 100%);
+    }
+
+    .font-game {
+      font-family: 'Fredoka One', cursive, sans-serif;
+    }
+
+    /* Cartoon Wooden & Golden UI Panels */
+    .wood-board {
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+      box-shadow: 0 8px 0 #451a03, 0 12px 20px rgba(0, 0, 0, 0.5), inset 0 2px 2px #fde68a;
+      border: 3px solid #f59e0b;
+    }
+
+    .wood-panel-inner {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .cartoon-btn {
+      transition: transform 0.08s ease, filter 0.08s ease;
+    }
+    .cartoon-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.4) !important;
+    }
+
+    /* Giant Click Coin/Chest styling */
+    .coin-glow {
+      filter: drop-shadow(0 0 25px rgba(251, 191, 36, 0.65));
+      transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .coin-glow:active {
+      transform: scale(0.92);
+    }
+
+    /* Floating Tap Numbers */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.8) translateY(0);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.3) translateY(-40px);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1) translateY(-90px);
+      }
+    }
+    .floating-text {
+      position: absolute;
+      pointer-events: none;
+      animation: floatUpFade 0.85s ease-out forwards;
+      font-family: 'Fredoka One', cursive;
+      text-shadow: 2px 2px 0 #78350f, -2px -2px 0 #78350f, 2px -2px 0 #78350f, -2px 2px 0 #78350f;
+    }
+
+    /* Sparkles */
+    @keyframes particleBurst {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+      }
+    }
+    .sparkle {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+      animation: particleBurst 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+    }
+
+    /* Custom Scrollbar for Shop */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(69, 26, 3, 0.3);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #f59e0b;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between items-center select-none text-amber-950 p-2 sm:p-4">
+
+  <!-- Background Ambient Glow & Workshop Decor Shapes -->
+  <div class="fixed inset-0 pointer-events-none opacity-30 flex items-center justify-around">
+    <div class="w-96 h-96 rounded-full bg-amber-500 blur-3xl"></div>
+    <div class="w-96 h-96 rounded-full bg-purple-600 blur-3xl"></div>
+  </div>
+
+  <!-- TOP STATS HEADER -->
+  <header class="relative z-10 w-full max-w-4xl flex items-center justify-between gap-2 sm:gap-4 mb-2">
+    <!-- Left: Settings & Sound -->
+    <div class="flex gap-2">
+      <button id="soundBtn" class="cartoon-btn w-11 h-11 sm:w-12 sm:h-12 wood-board rounded-2xl flex items-center justify-center text-amber-100 text-xl shadow-lg border-2 border-amber-300">
+        🔊
+      </button>
+      <button id="rewardAdBtn" class="cartoon-btn h-11 sm:h-12 px-3 wood-board rounded-2xl flex items-center justify-center gap-1.5 text-amber-100 shadow-lg border-2 border-yellow-300 bg-gradient-to-r from-amber-600 to-yellow-500 hover:brightness-110">
+        <span class="text-lg">🎁</span>
+        <span class="font-game text-xs sm:text-sm tracking-wide text-yellow-200">2x Бонус</span>
+      </button>
+    </div>
+
+    <!-- Center: Score & Gold Counters -->
+    <div class="flex gap-2 sm:gap-4">
+      <!-- Total Score -->
+      <div class="wood-board rounded-2xl px-3 py-1.5 sm:px-5 sm:py-2 flex items-center gap-2">
+        <span class="text-xl sm:text-2xl">👑</span>
+        <div class="flex flex-col">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-200 uppercase tracking-wider">Очки</span>
+          <span id="scoreText" class="font-game text-base sm:text-2xl text-white tracking-wide">0</span>
+        </div>
+      </div>
+
+      <!-- Coins -->
+      <div class="wood-board rounded-2xl px-3 py-1.5 sm:px-5 sm:py-2 flex items-center gap-2">
+        <span class="text-xl sm:text-2xl">🪙</span>
+        <div class="flex flex-col">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-200 uppercase tracking-wider">Монеты</span>
+          <span id="coinsText" class="font-game text-base sm:text-2xl text-yellow-300 tracking-wide">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Stats Rate -->
+    <div class="hidden sm:flex wood-board rounded-2xl px-4 py-2 items-center gap-2">
+      <span class="text-xl">⚡</span>
+      <div class="flex flex-col">
+        <span class="text-[10px] font-bold text-amber-200 uppercase tracking-wider">В секунду</span>
+        <span id="cpsText" class="font-game text-lg text-emerald-300">+0/сек</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN PLAY AREA: Left Coin Clicker, Right Upgrade Shop -->
+  <main class="relative z-10 w-full max-w-4xl flex-1 flex flex-col md:flex-row items-center justify-between gap-4 overflow-hidden py-1">
+    
+    <!-- LEFT: Big Interactive Coin / Workshop Center -->
+    <section class="relative w-full md:w-1/2 h-full flex flex-col items-center justify-center min-h-[260px]">
+      
+      <!-- Subtle Alchemical Pedestal Effect -->
+      <div class="absolute bottom-6 w-56 h-12 bg-black/40 rounded-full blur-md"></div>
+      
+      <!-- Big Click Target -->
+      <div id="coinBtn" class="coin-glow cursor-pointer relative z-20 transition-transform active:scale-90 flex items-center justify-center">
+        <!-- SVG Graphic for the Golden Coin / Royal Crown Emblem -->
+        <svg class="w-52 h-52 sm:w-64 sm:h-64 drop-shadow-2xl" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Rim Shadow -->
+          <circle cx="100" cy="100" r="92" fill="#78350f" />
+          <circle cx="100" cy="96" r="90" fill="#d97706" />
+          <circle cx="100" cy="94" r="82" fill="#f59e0b" />
+          <!-- Inner Coin Face -->
+          <circle cx="100" cy="92" r="74" fill="url(#coinGradient)" />
+          <circle cx="100" cy="92" r="66" stroke="#fbbf24" stroke-width="4" stroke-dasharray="8 6" opacity="0.6"/>
+          
+          <!-- Crown Icon inside Coin -->
+          <path d="M72 115L64 80L84 94L100 68L116 94L136 80L128 115H72Z" fill="#b45309"/>
+          <path d="M72 112L64 77L84 91L100 65L116 91L136 77L128 112H72Z" fill="url(#crownGold)"/>
+          <rect x="74" y="112" width="52" height="6" rx="3" fill="#78350f" opacity="0.5"/>
+          
+          <!-- Gloss & Highlights -->
+          <ellipse cx="78" cy="54" rx="28" ry="12" transform="rotate(-30 78 54)" fill="white" opacity="0.4"/>
+          <circle cx="140" cy="120" r="4" fill="white" opacity="0.6"/>
+
+          <defs>
+            <linearGradient id="coinGradient" x1="100" y1="18" x2="100" y2="166" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#fef08a"/>
+              <stop offset="0.4" stop-color="#f59e0b"/>
+              <stop offset="1" stop-color="#b45309"/>
+            </linearGradient>
+            <linearGradient id="crownGold" x1="100" y1="65" x2="100" y2="112" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#ffffff"/>
+              <stop offset="0.3" stop-color="#fde047"/>
+              <stop offset="1" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Tap Hint -->
+        <span class="absolute -bottom-3 bg-amber-900/80 text-amber-200 border border-amber-500/50 text-[11px] font-game tracking-wider px-3 py-0.5 rounded-full shadow pointer-events-none">
+          ТАПАЙ МЕНЯ!
+        </span>
+      </div>
+
+      <!-- Floating text container -->
+      <div id="clickEffectsContainer" class="absolute inset-0 pointer-events-none z-30"></div>
+    </section>
+
+    <!-- RIGHT: Upgrade Shop Panel -->
+    <section class="w-full md:w-1/2 h-full max-h-[380px] md:max-h-[460px] wood-board rounded-3xl p-3 flex flex-col">
+      <!-- Shop Header -->
+      <div class="flex items-center justify-between border-b-2 border-amber-600/40 pb-2 mb-2 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛠️</span>
+          <h2 class="font-game text-base sm:text-lg text-amber-100 tracking-wide">Магазин Улучшений</h2>
+        </div>
+        <span class="text-xs font-bold text-amber-300/80 bg-amber-950/50 px-2 py-0.5 rounded-lg border border-amber-600/30">
+          Уровень: <span id="shopLevelText" class="text-white font-game">1</span>
+        </span>
+      </div>
+
+      <!-- Upgrades List -->
+      <div class="custom-scroll flex-1 overflow-y-auto space-y-2.5 pr-1" id="upgradesList">
+        
+        <!-- Upgrade 1: Auto Clicker -->
+        <div id="btnUpgrade0" class="wood-panel-inner rounded-2xl p-2.5 flex items-center justify-between border-2 border-amber-400 hover:border-amber-300 transition-all cursor-pointer shadow-md">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-2xl shadow-inner border border-emerald-300 text-white">
+              👆
+            </div>
+            <div>
+              <div class="font-game text-xs sm:text-sm text-stone-900 flex items-center gap-1">
+                <span>Автоклик</span>
+                <span id="lvl0" class="text-[11px] text-amber-700 bg-amber-200 px-1.5 rounded-md font-bold">ур. 0</span>
+              </div>
+              <div class="text-[10px] sm:text-xs text-stone-600 font-bold">+1 монета / сек</div>
+            </div>
+          </div>
+          <button class="font-game text-xs px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-md border-b-2 border-amber-700 flex items-center gap-1">
+            <span>🪙</span>
+            <span id="cost0">15</span>
+          </button>
+        </div>
+
+        <!-- Upgrade 2: Multiplier -->
+        <div id="btnUpgrade1" class="wood-panel-inner rounded-2xl p-2.5 flex items-center justify-between border-2 border-amber-400 hover:border-amber-300 transition-all cursor-pointer shadow-md">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-600 flex items-center justify-center text-2xl shadow-inner border border-amber-300 text-white">
+              ⭐
+            </div>
+            <div>
+              <div class="font-game text-xs sm:text-sm text-stone-900 flex items-center gap-1">
+                <span>Множитель</span>
+                <span id="lvl1" class="text-[11px] text-amber-700 bg-amber-200 px-1.5 rounded-md font-bold">ур. 0</span>
+              </div>
+              <div class="text-[10px] sm:text-xs text-stone-600 font-bold">+1 к силе клика</div>
+            </div>
+          </div>
+          <button class="font-game text-xs px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-md border-b-2 border-amber-700 flex items-center gap-1">
+            <span>🪙</span>
+            <span id="cost1">50</span>
+          </button>
+        </div>
+
+        <!-- Upgrade 3: Super Tap -->
+        <div id="btnUpgrade2" class="wood-panel-inner rounded-2xl p-2.5 flex items-center justify-between border-2 border-amber-400 hover:border-amber-300 transition-all cursor-pointer shadow-md">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-2xl shadow-inner border border-orange-300 text-white">
+              🔥
+            </div>
+            <div>
+              <div class="font-game text-xs sm:text-sm text-stone-900 flex items-center gap-1">
+                <span>Супер Тап</span>
+                <span id="lvl2" class="text-[11px] text-amber-700 bg-amber-200 px-1.5 rounded-md font-bold">ур. 0</span>
+              </div>
+              <div class="text-[10px] sm:text-xs text-stone-600 font-bold">+5 к силе клика</div>
+            </div>
+          </div>
+          <button class="font-game text-xs px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-md border-b-2 border-amber-700 flex items-center gap-1">
+            <span>🪙</span>
+            <span id="cost2">200</span>
+          </button>
+        </div>
+
+        <!-- Upgrade 4: Alchemy Decor -->
+        <div id="btnUpgrade3" class="wood-panel-inner rounded-2xl p-2.5 flex items-center justify-between border-2 border-amber-400 hover:border-amber-300 transition-all cursor-pointer shadow-md">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-2xl shadow-inner border border-purple-300 text-white">
+              🧪
+            </div>
+            <div>
+              <div class="font-game text-xs sm:text-sm text-stone-900 flex items-center gap-1">
+                <span>Алхимия</span>
+                <span id="lvl3" class="text-[11px] text-amber-700 bg-amber-200 px-1.5 rounded-md font-bold">ур. 0</span>
+              </div>
+              <div class="text-[10px] sm:text-xs text-stone-600 font-bold">+10 монет / сек</div>
+            </div>
+          </div>
+          <button class="font-game text-xs px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-md border-b-2 border-amber-700 flex items-center gap-1">
+            <span>🪙</span>
+            <span id="cost3">800</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Save Indicator -->
+      <div class="pt-2 mt-1 border-t border-amber-600/30 flex justify-between items-center text-[11px] text-amber-200/70">
+        <span>Прогресс сохраняется автоматически</span>
+        <span id="autoSavePing" class="text-emerald-400 font-bold">● онлайн</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER / AD & REWARD NOTICE BANNER -->
+  <footer class="relative z-10 w-full max-w-4xl text-center py-1">
+    <div class="text-[11px] sm:text-xs text-amber-200/80 font-bold flex items-center justify-center gap-2">
+      <span>Нажмите кнопку «2x Бонус», чтобы мгновенно удвоить текущий баланс монет!</span>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    // --- 1. Sound Synthesis via Web Audio API ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      }
+      playClick() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+      playUpgrade() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const freqs = [330, 440, 554, 660];
+        freqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+          gain.gain.setValueAtTime(0.2, now + idx * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.12);
+        });
+      }
+      playBonus() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.50];
+        chord.forEach((freq) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        });
+      }
+    }
+    const sound = new SoundEngine();
+
+    // --- 2. Game State & Logic ---
+    const state = {
+      coins: 0,
+      score: 0,
+      clickPower: 1,
+      coinsPerSec: 0,
+      upgrades: [
+        { id: 0, count: 0, baseCost: 15, costMul: 1.15, perSec: 1, clickAdd: 0 },
+        { id: 1, count: 0, baseCost: 50, costMul: 1.25, perSec: 0, clickAdd: 1 },
+        { id: 2, count: 0, baseCost: 200, costMul: 1.35, perSec: 0, clickAdd: 5 },
+        { id: 3, count: 0, baseCost: 800, costMul: 1.30, perSec: 10, clickAdd: 0 }
+      ],
+      isPaused: false
+    };
+
+    // Load saved game from LocalStorage
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem('click_master_save_v1');
+        if (raw) {
+          const data = JSON.parse(raw);
+          state.coins = Number(data.coins) || 0;
+          state.score = Number(data.score) || 0;
+          if (Array.isArray(data.upgrades)) {
+            data.upgrades.forEach((u, i) => {
+              if (state.upgrades[i]) {
+                state.upgrades[i].count = Number(u.count) || 0;
+              }
+            });
+          }
+          recalculateStats();
+        }
+      } catch (err) {
+        console.warn('Save load failed:', err);
+      }
+    }
+
+    function saveGame() {
+      try {
+        const data = {
+          coins: Math.floor(state.coins),
+          score: Math.floor(state.score),
+          upgrades: state.upgrades.map(u => ({ count: u.count }))
+        };
+        localStorage.setItem('click_master_save_v1', JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function recalculateStats() {
+      let power = 1;
+      let cps = 0;
+      state.upgrades.forEach(u => {
+        power += u.count * u.clickAdd;
+        cps += u.count * u.perSec;
+      });
+      state.clickPower = power;
+      state.coinsPerSec = cps;
+      renderUI();
+    }
+
+    function getUpgradeCost(upgrade) {
+      return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMul, upgrade.count));
+    }
+
+    function buyUpgrade(idx) {
+      sound.init();
+      const u = state.upgrades[idx];
+      const cost = getUpgradeCost(u);
+      if (state.coins >= cost) {
+        state.coins -= cost;
+        u.count++;
+        sound.playUpgrade();
+        recalculateStats();
+        saveGame();
+      }
+    }
+
+    // Number formatter for neat compact view
+    function formatNum(n) {
+      if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+      if (n >= 10_000) return (n / 1_000).toFixed(1) + 'k';
+      return Math.floor(n).toLocaleString('ru-RU');
+    }
+
+    // --- 3. DOM Elements & Rendering ---
+    const scoreText = document.getElementById('scoreText');
+    const coinsText = document.getElementById('coinsText');
+    const cpsText = document.getElementById('cpsText');
+    const coinBtn = document.getElementById('coinBtn');
+    const clickEffectsContainer = document.getElementById('clickEffectsContainer');
+    const soundBtn = document.getElementById('soundBtn');
+    const rewardAdBtn = document.getElementById('rewardAdBtn');
+    const shopLevelText = document.getElementById('shopLevelText');
+
+    function renderUI() {
+      scoreText.textContent = formatNum(state.score);
+      coinsText.textContent = formatNum(state.coins);
+      cpsText.textContent = `+${formatNum(state.coinsPerSec)}/сек`;
+
+      const totalLvl = state.upgrades.reduce((acc, u) => acc + u.count, 0);
+      shopLevelText.textContent = 1 + Math.floor(totalLvl / 4);
+
+      state.upgrades.forEach((u, i) => {
+        const cost = getUpgradeCost(u);
+        const costEl = document.getElementById(`cost${i}`);
+        const lvlEl = document.getElementById(`lvl${i}`);
+        const cardEl = document.getElementById(`btnUpgrade${i}`);
+        if (costEl) costEl.textContent = formatNum(cost);
+        if (lvlEl) lvlEl.textContent = `ур. ${u.count}`;
+
+        // Disable or highlight button
+        if (cardEl) {
+          if (state.coins < cost) {
+            cardEl.style.opacity = '0.6';
+          } else {
+            cardEl.style.opacity = '1';
+          }
+        }
+      });
+    }
+
+    // --- 4. Interactive Effects ---
+    function spawnFlyingText(x, y, amount) {
+      const el = document.createElement('div');
+      el.className = 'floating-text text-yellow-300 font-extrabold text-2xl select-none';
+      el.textContent = `+${amount}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      clickEffectsContainer.appendChild(el);
+
+      // Star sparkle bursts
+      for (let i = 0; i < 4; i++) {
+        const p = document.createElement('div');
+        p.className = 'sparkle bg-yellow-300 w-2 h-2';
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 30 + Math.random() * 40;
+        p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        clickEffectsContainer.appendChild(p);
+        setTimeout(() => p.remove(), 600);
+      }
+
+      setTimeout(() => el.remove(), 850);
+    }
+
+    function handleCoinTap(event) {
+      sound.init();
+      if (state.isPaused) return;
+
+      const rect = coinBtn.getBoundingClientRect();
+      const clientX = event.clientX || (event.touches && event.touches[0].clientX) || (rect.left + rect.width / 2);
+      const clientY = event.clientY || (event.touches && event.touches[0].clientY) || (rect.top + rect.height / 2);
+
+      const relX = clientX - rect.left;
+      const relY = clientY - rect.top;
+
+      state.coins += state.clickPower;
+      state.score += state.clickPower;
+
+      sound.playClick();
+      spawnFlyingText(relX, relY, state.clickPower);
+      renderUI();
+    }
+
+    coinBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleCoinTap(e);
+    });
+
+    // Upgrades Click listeners
+    state.upgrades.forEach((u, i) => {
+      const card = document.getElementById(`btnUpgrade${i}`);
+      if (card) {
+        card.addEventListener('click', () => buyUpgrade(i));
+      }
+    });
+
+    // Sound toggle
+    soundBtn.addEventListener('click', () => {
+      sound.init();
+      sound.enabled = !sound.enabled;
+      soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    });
+
+    // --- 5. Passive Income Loop & Autosave ---
+    let lastTime = performance.now();
+    setInterval(() => {
+      const now = performance.now();
+      const deltaSec = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (!state.isPaused && state.coinsPerSec > 0) {
+        const gain = state.coinsPerSec * deltaSec;
+        state.coins += gain;
+        state.score += gain;
+        renderUI();
+      }
+    }, 100);
+
+    // Save every 4 seconds
+    setInterval(saveGame, 4000);
+
+    // --- 6. Yandex Games SDK Integration ---
+    let ysdk = null;
+    let lastInterstitialTime = Date.now();
+
+    function initYandexSDK() {
+      if (typeof YaGames !== 'undefined') {
+        YaGames.init().then(_ysdk => {
+          ysdk = _ysdk;
+          // Inform platform that game is ready
+          if (ysdk.features && ysdk.features.LoadingAPI) {
+            ysdk.features.LoadingAPI.ready();
+          }
+          console.log('Yandex SDK Initialized Successfully');
+        }).catch(err => {
+          console.log('YaGames SDK init error or standalone test mode:', err);
+        });
+      }
+    }
+
+    // Fullscreen Ad (Interstitial)
+    function showFullscreenAd() {
+      if (!ysdk) return;
+      // Do not trigger ads too frequently (e.g. at least 70 sec gap)
+      if (Date.now() - lastInterstitialTime < 70000) return;
+
+      ysdk.adv.showFullscreenAdv({
+        callbacks: {
+          onOpen: () => {
+            state.isPaused = true;
+            sound.enabled = false;
+          },
+          onClose: (wasShown) => {
+            state.isPaused = false;
+            sound.enabled = true;
+            lastInterstitialTime = Date.now();
+          },
+          onError: (error) => {
+            state.isPaused = false;
+            sound.enabled = true;
+          }
+        }
+      });
+    }
+
+    // Rewarded Video Ad
+    function showRewardedAd() {
+      sound.init();
+      if (!ysdk) {
+        // Fallback for standalone/local testing: simulate instant grant
+        applyBonusReward();
+        return;
+      }
+
+      ysdk.adv.showRewardedVideo({
+        callbacks: {
+          onOpen: () => {
+            state.isPaused = true;
+            sound.enabled = false;
+          },
+          onRewarded: () => {
+            applyBonusReward();
+          },
+          onClose: () => {
+            state.isPaused = false;
+            sound.enabled = true;
+          },
+          onError: (e) => {
+            state.isPaused = false;
+            sound.enabled = true;
+          }
+        }
+      });
+    }
+
+    function applyBonusReward() {
+      // Award: Double current coins or minimum 100 coins
+      const bonus = Math.max(100, Math.floor(state.coins));
+      state.coins += bonus;
+      state.score += bonus;
+      sound.playBonus();
+      renderUI();
+      saveGame();
+
+      // Show temporary text on coin
+      const rect = coinBtn.getBoundingClientRect();
+      spawnFlyingText(rect.width / 2, rect.height / 2, `БОНУС +${bonus}`);
+    }
+
+    rewardAdBtn.addEventListener('click', showRewardedAd);
+
+    // Periodic opportunity for Interstitial (e.g., when reaching milestones)
+    setInterval(() => {
+      if (state.score > 200) {
+        showFullscreenAd();
+      }
+    }, 80000);
+
+    // Startup
+    window.addEventListener('load', () => {
+      loadSave();
+      renderUI();
+      initYandexSDK();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "click-master",
+  "version": "1.0.0",
+  "description": "Клик Мастер: Золотой Сундук — браузерный кликер (кот-копилка, магазин, комбо, золотая лихорадка). Без внешних CDN, музыка синтезируется в браузере.",
+  "main": "index.html",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["game", "clicker", "browser", "javascript", "html5", "webgl"],
+  "license": "MIT"
+}
